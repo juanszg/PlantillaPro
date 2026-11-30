@@ -394,14 +394,14 @@ async function shareUrl() {
   const bytes = new TextEncoder().encode(JSON.stringify(getShareData()));
   if (!('CompressionStream' in window)) {
     const payload = encodeURIComponent(new TextDecoder().decode(bytes));
-    return `${location.href.split('#')[0]}#share=${payload}`;
+    return `${new URL('viewer.html', location.href).href.split('#')[0]}#share=${payload}`;
   }
   const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
   const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
   let binary = '';
   compressed.forEach(byte => { binary += String.fromCharCode(byte); });
   const payload = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-  return `${location.href.split('#')[0]}#actform=${payload}`;
+  return `${new URL('viewer.html', location.href).href.split('#')[0]}#actform=${payload}`;
 }
 async function importSharedWork() {
   const compressedMatch = location.hash.match(/^#(?:actform|sharez)=([\w-]+)$/);
@@ -460,8 +460,8 @@ document.getElementById('show-qr').addEventListener('click', async () => {
   try {
     const url = await shareUrl();
     new QRCode(holder, { text: url, width: 240, height: 240, colorDark: '#123354', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.L });
-  } catch {
-    holder.textContent = 'El contenido del enlace es demasiado extenso para un QR. Reduce el texto y vuelve a intentarlo.';
+  } catch (error) {
+    holder.textContent = /overflow|code length/i.test(String(error)) ? 'El trabajo supera la capacidad del QR. Reduce el texto o copia el enlace para compartirlo.' : 'No se pudo generar el QR. Copia el enlace para compartir el trabajo.';
   }
 });
 document.getElementById('copy-qr-link').addEventListener('click', () => document.getElementById('copy-link').click());
