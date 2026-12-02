@@ -134,6 +134,28 @@ updateAutoDate();
 ids.forEach(id => document.getElementById(id).addEventListener('input', event => { event.currentTarget.removeAttribute('aria-invalid'); saveState(); }));
 templateSelect.addEventListener('change', updateGuide);
 content.addEventListener('input', saveState);
+let pendingPaste = null;
+const pastePermissionDialog = document.getElementById('paste-permission-dialog');
+content.addEventListener('paste', event => {
+  event.preventDefault();
+  const text = event.clipboardData?.getData('text/plain') || '';
+  const selection = window.getSelection();
+  pendingPaste = { text, range: selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null };
+  pastePermissionDialog.showModal();
+});
+document.getElementById('paste-with-password').addEventListener('click', () => {
+  const password = window.prompt('Ingresa la contraseña para pegar texto:');
+  if (password === null) { pendingPaste = null; pastePermissionDialog.close(); return; }
+  if (password !== 'Sozin2') { window.alert('Contraseña incorrecta. No se pegó el texto.'); pendingPaste = null; pastePermissionDialog.close(); return; }
+  const paste = pendingPaste; pendingPaste = null; pastePermissionDialog.close();
+  if (!paste?.text) return;
+  content.focus();
+  if (paste.range) { const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(paste.range); }
+  document.execCommand('insertText', false, paste.text);
+  saveState();
+});
+document.getElementById('paste-without-password').addEventListener('click', () => { pendingPaste = null; pastePermissionDialog.close(); content.focus(); });
+
 document.getElementById('line-spacing').addEventListener('change', event => { content.style.lineHeight = event.currentTarget.value; saveState(); });
 fontSelect.addEventListener('change', event => {
   content.focus();
